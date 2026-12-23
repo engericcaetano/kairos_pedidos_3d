@@ -114,7 +114,7 @@
   };
   C.pagSel = () => recSugerido();
   document.addEventListener('input', (e) => { if (e.target.id === 'f-valor' && $('#f-pag') && $('#f-pag').value !== '0') recSugerido(); });
-  A.novo = () => { App.openDlg(formHtml(null), { type: 'form' }); setTimeout(() => { const i = $('#f-cliente'); if (i) i.focus(); }, 50); };
+  A.novo = () => { App.openDlg(formHtml(null), { type: 'form' }); const i = $('#f-cliente'); if (i) i.focus(); };
   A.editar = (el) => { const o = Store.orders.get(el.dataset.oid); if (o) App.openDlg(formHtml(o), { type: 'form' }); };
   A.addItem = () => { const box = $('#f-itens'); box.insertAdjacentHTML('beforeend', itemRow(K.novoItem({ id: '', peca: 'Peça' }))); const rows = $$('.irow', box); const inp = $('[data-f="peca"]', rows[rows.length - 1]); if (inp) inp.focus(); };
   A.rmItem = (el) => { if ($$('#f-itens .irow').length <= 1) { toast('O pedido precisa de pelo menos um item'); return; } el.closest('.irow').remove(); };
@@ -249,7 +249,7 @@
     const rod = (m ? '<button class="btn dng sm" data-a="excluirMov" data-id="' + m.id + '">Excluir</button>' : '<span></span>') + '<div class="acts" style="margin:0"><button class="btn" data-a="fechar">Cancelar</button><button class="btn pri" data-a="salvarMov"' + (m ? ' data-id="' + m.id + '"' : '') + '>Salvar lançamento</button></div>';
     return dlg(m ? 'Editar lançamento' : (v.tipo === 'entrada' ? 'Nova entrada' : 'Nova saída'), corpo, rod);
   }
-  A.mov = (el) => { App.openDlg(movForm(null, { tipo: el.dataset.t || 'entrada', pedidoId: el.dataset.oid || '' }), { type: 'form' }); setTimeout(() => { const i = $('#m-valor'); if (i) i.focus(); }, 50); };
+  A.mov = (el) => { App.openDlg(movForm(null, { tipo: el.dataset.t || 'entrada', pedidoId: el.dataset.oid || '' }), { type: 'form' }); const i = $('#m-valor'); if (i) i.focus(); };
   A.movEditar = (el) => { const m = Store.caixa.get(el.dataset.id); if (m) App.openDlg(movForm(m), { type: 'form' }); };
   A.pagar = (el) => {
     const o = Store.orders.get(el.dataset.oid);
@@ -400,36 +400,13 @@
   };
   A.backup = () => salvarArquivo('kairos3d-backup-' + K.isoDia(new Date()) + '.json', new Blob([JSON.stringify(App.backupObj(), null, 1)], { type: 'application/json' }));
 
-  A.xlsx = () => {
-    if (!window.XLSX) { toast('A biblioteca de planilha ainda está carregando. Tente de novo em instantes.'); return; }
-    const X = window.XLSX;
-    const imps = App.cfg().impressoras;
-    const ped = App.orders().sort((a, b) => (a.codigo || 0) - (b.codigo || 0)).map((o) => ({
-      Pedido: K.codigo(o.codigo), Cliente: o.clienteNome, WhatsApp: App.fone(o), Itens: K.resumoItens(o), 'Andamento (%)': Math.round(K.orderPct(o) * 100),
-      Status: K.STATUS_NOME[K.orderStatus(o)], Prazo: o.prazo ? K.dueInfo(o.prazo).fmt : '', 'Valor (R$)': K.num(o.valor), 'Criado em': App.fmtData(o.criadoEm), 'Enviado em': App.fmtData(o.enviadoEm), Rastreio: o.rastreio || '', Observações: o.obs || ''
-    }));
-    const itens = [];
-    App.orders().sort((a, b) => (a.codigo || 0) - (b.codigo || 0)).forEach((o) => K.itens(o).forEach((i) => {
-      const f = Store.filamentos.get(i.filamentoId); const p = imps.find((x) => x.id === i.impressoraId); const c = K.contador(i);
-      itens.push({ Pedido: K.codigo(o.codigo), Cliente: o.clienteNome, Peça: i.peca, Quantidade: i.qtd, Etapa: K.etapaNome(i.etapa), 'Feitas na etapa': c.feito + ' de ' + c.alvo, Filamento: f ? App.filNome(f) : '', Impressora: p ? p.nome : '', 'Min. por peça': K.num(i.min), 'Gramas por peça': K.num(i.gramas), Detalhes: i.obs || '' });
-    }));
-    const fil = App.fils().map((f) => ({ Material: f.material, Marca: f.marca, Cor: f.nome, 'Restante (g)': Math.round(K.num(f.restante)), 'Peso do rolo (g)': K.num(f.pesoRolo), 'Mínimo (g)': K.num(f.minimo) }));
-    let acc = 0;
-    const cx = Store.caixa.list().sort((a, b) => ((a.data || '') < (b.data || '') ? -1 : (a.data || '') > (b.data || '') ? 1 : (a.criadoEm || 0) - (b.criadoEm || 0))).map((m) => {
-      const ent = m.tipo === 'entrada';
-      acc += ent ? K.num(m.valor) : -K.num(m.valor);
-      const o = m.pedidoId ? Store.orders.get(m.pedidoId) : null;
-      const d = (m.data || '').split('-');
-      return { Data: d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : '', Tipo: ent ? 'Entrada' : 'Saída', Descrição: m.descricao || '', Categoria: m.categoria || '', Forma: m.forma || '', Pedido: o ? K.codigo(o.codigo) : '', 'Valor (R$)': ent ? K.num(m.valor) : -K.num(m.valor), 'Saldo (R$)': Math.round(acc * 100) / 100 };
-    });
-    const wb = X.utils.book_new();
-    const add = (nome, rows, cols) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [{ Aviso: 'Sem dados' }]); ws['!cols'] = cols.map((w) => ({ wch: w })); X.utils.book_append_sheet(wb, ws, nome); };
-    add('Pedidos', ped, [10, 24, 16, 46, 13, 18, 10, 12, 12, 12, 18, 30]);
-    add('Itens', itens, [10, 24, 26, 11, 22, 16, 26, 16, 12, 14, 30]);
-    add('Caixa', cx, [12, 10, 38, 22, 14, 10, 14, 14]);
-    add('Estoque', fil, [12, 16, 20, 14, 16, 12]);
-    const buf = X.write(wb, { bookType: 'xlsx', type: 'array' });
-    salvarArquivo('kairos3d-pedidos-' + K.isoDia(new Date()) + '.xlsx', new Blob([buf], { type: 'application/octet-stream' }));
+  A.xlsx = async () => {
+    if (!App.gerarPlanilha) { toast('Na simulação a planilha não é gerada'); return; }
+    toast('Montando a planilha…');
+    try {
+      const b = await App.gerarPlanilha();
+      await salvarArquivo(App.cfg().loja.replace(/[^\p{L}\d]+/gu, '-') + '-relatorio-' + K.isoDia(new Date()) + '.xlsx', b);
+    } catch (e) { console.error(e); toast('Não foi possível montar a planilha. Confira a internet e tente de novo.'); }
   };
 
   A.importar = () => {

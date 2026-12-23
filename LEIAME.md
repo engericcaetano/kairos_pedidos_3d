@@ -39,3 +39,6 @@ No app dentro do Claude: Ajustes > Backup > baixar. No app novo: Ajustes > Impor
 ## Tela cheia no celular
 O app instalado abre sem a barra de notificação e sem os botões do Android (deslize da borda para eles aparecerem).
 Quem já tinha instalado precisa remover o app da tela inicial e instalar de novo. No iPhone a Apple não permite esconder a barra de cima.
+
+## Relatório em Excel
+Ajustes > Baixar relatório em Excel. Precisa dos arquivos planilha.js, planilha-modelo.js e jszip.min.js no repositório.

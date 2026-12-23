@@ -404,7 +404,7 @@
       '<section class="panel"><h2>Mensagens para o cliente</h2><p class="mu" style="margin-top:0">Use {cliente}, {pedido}, {itens}, {prazo} e {rastreio}.</p><div class="f">' +
       [['novo', 'Pedido recebido'], ['pronto', 'Pedido pronto'], ['enviado', 'Pedido enviado']].map(([k, n]) => '<label class="w">' + n + '<textarea rows="3" data-c="msg" data-k="' + k + '">' + esc(c.msgs[k]) + '</textarea></label>').join('') + '</div></section>' +
       '<section class="panel"><h2>Sócio e acesso</h2><p style="margin-top:0">Cada pessoa entra com o próprio e-mail e senha. Para liberar alguém novo, crie o usuário no Firebase e inclua o e-mail nas regras do banco.</p>' +
-      '<h2 style="margin-top:16px">Dados</h2><div class="acts" style="margin-top:0"><button class="btn" data-a="xlsx">Exportar planilha (.xlsx)</button><button class="btn" data-a="backup">Salvar backup (.json)</button><button class="btn" data-a="importar">Restaurar backup</button></div>' +
+      '<h2 style="margin-top:16px">Dados</h2><div class="acts" style="margin-top:0"><button class="btn" data-a="xlsx">Baixar relatório em Excel</button><button class="btn" data-a="backup">Salvar backup (.json)</button><button class="btn" data-a="importar">Restaurar backup</button></div>' +
       '<div class="acts"><button class="btn" data-a="exemplos">Carregar exemplos</button>' + (temExemplo ? '<button class="btn" data-a="semExemplos">Remover exemplos</button>' : '') + '<button class="btn dng" data-a="apagarTudo">Apagar tudo</button></div>' +
       '<p class="mu" style="margin:10px 0 0;font-size:12.5px">O restaurar aceita o backup do painel antigo e os backups deste painel. O botão Apagar tudo não mexe no Caixa.</p></section>' +
       '</div>';
