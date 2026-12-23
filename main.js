@@ -1,0 +1,169 @@
+/* Início do app: menu, rotas, desenho da tela e eventos globais. */
+(function (App) {
+  'use strict';
+  const { S, A, C, V, esc, $, $$ } = App;
+  const VIEWS = ['painel', 'producao', 'pedidos', 'entregas', 'caixa', 'clientes', 'estoque', 'ajustes', 'mais'];
+  const NOMES = { painel: 'Painel', producao: 'Produção', pedidos: 'Pedidos', entregas: 'Entregas', caixa: 'Caixa', clientes: 'Clientes', estoque: 'Estoque', ajustes: 'Ajustes', mais: 'Mais' };
+  S.slow = false;
+  S.forceReady = false;
+
+  App.aplicarTema = () => {
+    let t = 'auto';
+    try { t = localStorage.getItem('k3d.tema') || 'auto'; } catch (e) { /* ignora */ }
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+  };
+
+  function contagens() {
+    const abertos = App.orders().filter((o) => !o.enviadoEm);
+    return {
+      producao: App.itensAbertos().filter(({ it }) => it.etapa !== 'pronto').length,
+      pedidos: abertos.length,
+      entregas: abertos.filter((o) => K.orderStatus(o) === 'pronto').length
+    };
+  }
+
+  function chrome() {
+    const cfg = App.cfg();
+    const marca = App.LOGO + '<span class="nm">' + esc(cfg.loja).replace(/3D/i, (m) => '<b>' + m + '</b>') + '</span>';
+    $('#brand').innerHTML = marca;
+    $('#brandm').innerHTML = marca;
+    document.title = cfg.loja + ' Pedidos';
+    const n = contagens();
+    $('#nav').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'caixa', 'clientes', 'estoque', 'ajustes'].map((k) =>
+      '<a href="#' + k + '"' + (S.view === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span>' + (n[k] ? '<span class="n">' + n[k] + '</span>' : '') + '</a>').join('');
+    const mobAtivo = ['caixa', 'clientes', 'estoque', 'ajustes'].includes(S.view) ? 'mais' : S.view;
+    $('#tabbar').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'mais'].map((k) =>
+      '<a href="#' + k + '"' + (mobAtivo === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span></a>').join('');
+    const local = Store.modo === 'local';
+    $('#sidefoot').innerHTML = '<div class="sync ' + (local ? 'off' : '') + '"><i></i><span>' + (local ? 'Só neste navegador' : Store.orders.synced ? 'Sincronizado com a equipe' : 'Conectando…') + '</span></div>' + (Store.user ? '<div class="sync" style="flex-wrap:wrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">' + (Store.user.email || '') + '</span><button class="btn sm" data-a="sair" type="button">Sair</button></div>' : '');
+    const b = $('#banner');
+    let msg = '';
+    if (local) msg = 'Modo local: os dados ficam só neste navegador e não aparecem para seu sócio. Abra a página pelo link do Claude, com a conta conectada, para sincronizar.';
+    else if (!Store.orders.synced && S.slow) msg = 'O banco não respondeu agora. Você vê os últimos dados salvos, que podem estar desatualizados.';
+    b.hidden = !msg;
+    b.textContent = msg;
+  }
+
+  function editando() {
+    const a = document.activeElement;
+    return a && $('#view').contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+  }
+
+  App.render = () => {
+    S.again = false;
+    chrome();
+    const v = $('#view');
+    if (!Store.orders.ready && !S.forceReady) {
+      v.innerHTML = '<div class="empty"><b>Carregando</b>Buscando seus pedidos…</div>';
+      return;
+    }
+    v.innerHTML = V[S.view]();
+    App.updateDlg();
+  };
+
+  let raf = 0;
+  function agendar() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (S.dragging || editando()) { S.again = true; return; }
+      App.render();
+    });
+  }
+
+  function rota() {
+    const h = location.hash.replace('#', '');
+    S.view = VIEWS.includes(h) ? h : 'painel';
+    App.render();
+    window.scrollTo(0, 0);
+  }
+
+  // cliques e mudanças
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-a]');
+    if (!el) return;
+    if (el.tagName !== 'A' && e.target.closest('a[href]')) return;
+    const f = A[el.dataset.a];
+    if (f) f(el, e);
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-c]');
+    if (el && C[el.dataset.c]) C[el.dataset.c](el, e);
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => { if (S.again && !editando()) App.render(); }, 0);
+  });
+
+  // arrastar entre colunas (notebook)
+  document.addEventListener('dragstart', (e) => {
+    const c = e.target.closest && e.target.closest('.card[data-iid]');
+    if (!c) return;
+    S.dragging = true;
+    S.drag = { oid: c.dataset.oid, iid: c.dataset.iid };
+    c.classList.add('drag');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', c.dataset.iid); } catch (x) { /* ignora */ }
+  });
+  document.addEventListener('dragend', () => {
+    S.dragging = false;
+    S.drag = null;
+    $$('.drag,.over').forEach((x) => x.classList.remove('drag', 'over'));
+    if (S.again) App.render();
+  });
+  document.addEventListener('dragover', (e) => {
+    const col = e.target.closest && e.target.closest('.col[data-e]');
+    if (col && S.drag) {
+      e.preventDefault();
+      $$('.over').forEach((x) => { if (x !== col) x.classList.remove('over'); });
+      col.classList.add('over');
+    }
+  });
+  document.addEventListener('drop', (e) => {
+    const col = e.target.closest && e.target.closest('.col[data-e]');
+    if (!col || !S.drag) return;
+    e.preventDefault();
+    const { oid, iid } = S.drag;
+    S.drag = null;
+    S.dragging = false;
+    const o = Store.orders.get(oid);
+    if (o && o.itens[iid] && o.itens[iid].etapa !== col.dataset.e) App.mutItem(oid, iid, (it) => K.setEtapa(it, col.dataset.e));
+    App.render();
+  });
+
+  // barra de cima
+  $('#novo').addEventListener('click', () => A.novo());
+  $('#busca').addEventListener('input', (e) => { S.busca = e.target.value; App.render(); });
+  $('#quick').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const p = K.parseQuick(e.target.value);
+    if (!p) return;
+    const o = App.criarPedido({ cliente: p.cliente, itens: [{ peca: p.peca, qtd: p.qtd }] });
+    e.target.value = '';
+    App.toast('Pedido ' + K.codigo(o.codigo) + ' criado: ' + p.qtd + ' ' + p.peca);
+  });
+  $('#dlg').addEventListener('close', () => { S.dlg = null; });
+  window.addEventListener('hashchange', rota);
+
+  // recarga de versão sem perder a posição
+  const hot = window.claude && window.claude.hot;
+  if (hot) {
+    if (hot.snapshot) hot.snapshot(() => ({ stage: S.stage, f: S.pedFiltro }));
+    if (hot.ready) hot.ready((d) => { if (d && d.stage) S.stage = d.stage; if (d && d.f) S.pedFiltro = d.f; });
+  }
+
+  try {
+    const sv = JSON.parse(localStorage.getItem('k3d.prod') || '{}');
+    if (['prazo', 'lista', 'colunas'].includes(sv.m)) S.prodModo = sv.m;
+    if (sv.e) S.prodEtapa = sv.e;
+    if (sv.o) S.prodOrdem = sv.o;
+  } catch (e) { /* ignora */ }
+  Store.onError = () => App.toast('Não foi possível salvar. Confira se você tem permissão de edição.');
+  App.aplicarTema();
+  Store.all().forEach((c) => c.on(agendar));
+  rota();
+  Store.init().then(() => {
+    rota();
+    setTimeout(() => { if (!Store.orders.synced) { S.slow = true; S.forceReady = true; App.render(); } }, 10000);
+  });
+})(window.App);

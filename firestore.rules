@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só estes e-mails (que você cria em Authentication) leem e gravam. TROQUE pelos e-mails de vocês dois.
+    match /lojas/kairos/{documento=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email in ['engericvinicius@hotmail.com', 'julia_oliver@gmail.com'];
+    }
+  }
+}
