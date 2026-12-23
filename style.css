@@ -383,3 +383,4 @@ dialog{border:0;border-radius:10px}
 #novo{margin-left:auto}
 .irow{padding-top:14px}.irow .x{top:4px;right:10px;padding:4px 8px;font-size:12.5px}
 @media (max-width:900px){.chips[style]{margin-inline:-14px!important}#novo{margin-left:0}}
+.empty .btn{color:var(--tx)}.empty .btn.pri{color:var(--acx)}

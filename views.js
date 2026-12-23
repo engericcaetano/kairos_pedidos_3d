@@ -8,7 +8,7 @@
     '<div class="head"><div><h1>' + esc(titulo) + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (extra || '') + '</div>';
 
   const empty = (t, s, btn) =>
-    '<div class="empty"><b>' + esc(t) + '</b>' + (s ? esc(s) : '') + (btn ? '<div style="margin-top:10px">' + btn + '</div>' : '') + '</div>';
+    '<div class="empty"><b>' + esc(t) + '</b>' + (s ? esc(s) : '') + (btn ? '<div class="acts">' + btn + '</div>' : '') + '</div>';
 
   const barra = (pct, cor) => '<div class="layers"><i style="--c:' + esc(cor) + ';width:' + Math.round(pct * 100) + '%"></i></div>';
 
@@ -18,8 +18,8 @@
     if (!App.orders().length && !App.clientes().length) {
       return head('Painel', 'Tudo o que importa do dia, num lugar só.') +
         '<div class="panel">' + empty('Comece pelo primeiro pedido',
-          'Use “Novo pedido” ou digite no campo de pedido rápido, por exemplo: Maria 50 chaveiros.',
-          '<button class="btn pri" data-a="novo">Criar pedido</button> <button class="btn" data-a="importar">Importar backup do painel antigo</button> <button class="btn" data-a="exemplos">Carregar exemplos</button>') + '</div>';
+          'Toque em “Criar pedido” e informe o cliente, a peça e a quantidade.',
+          '<button class="btn pri" data-a="novo">Criar pedido</button> <button class="btn" data-a="importar">Importar backup</button> <button class="btn" data-a="exemplos">Carregar exemplos</button>') + '</div>';
     }
     const its = App.itensAbertos();
     const aImprimir = its.filter(({ it }) => it.etapa === 'fila' || it.etapa === 'imprimindo').reduce((s, { it }) => s + Math.max(0, it.qtd - (it.feito || 0)), 0);
