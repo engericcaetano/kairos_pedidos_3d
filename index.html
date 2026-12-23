@@ -4,23 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kairos 3D Pedidos</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#d9480f">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<meta name="theme-color" content="#eef0f0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kairos 3D">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<style>
-/* Plano: grafite frio + laranja de extrusão só nas ações e na marca. Layout: barra lateral no notebook, abas embaixo no celular. */
-:root{--bg:#eceff3;--sf:#fff;--sf2:#f4f6f9;--ln:#d6dbe3;--tx:#12161d;--mu:#586173;--ac:#d9480f;--acx:#fff;--acs:#fde8dc;--ok:#17794a;--warn:#9a5b00;--bad:#c1283a;--fd:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;--fb:"IBM Plex Sans",system-ui,sans-serif;--fm:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1015;--sf:#151a21;--sf2:#1b212a;--ln:#28303b;--tx:#e6e9ef;--mu:#8d96a6;--ac:#ff7a33;--acx:#1a0d05;--acs:#31200f;--ok:#3ecf8e;--warn:#f0b429;--bad:#ff6b7a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0d1015;--sf:#151a21;--sf2:#1b212a;--ln:#28303b;--tx:#e6e9ef;--mu:#8d96a6;--ac:#ff7a33;--acx:#1a0d05;--acs:#31200f;--ok:#3ecf8e;--warn:#f0b429;--bad:#ff6b7a;color-scheme:dark}
-body{background:var(--bg);color:var(--tx);margin:0}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fonte.css?v=2">
+<link rel="stylesheet" href="style.css?v=2">
+<script>try{var t=localStorage.getItem("k3d.tema")||"auto",r=document.documentElement;r.dataset.theme=t=="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;r.dataset.cor=localStorage.getItem("k3d.cor")||"petroleo"}catch(e){}</script>
 </head>
 <body>
 <div class="app" id="app">
@@ -33,7 +27,7 @@ body{background:var(--bg);color:var(--tx);margin:0}
     <header class="top">
       <div class="brand brand-m" id="brandm"></div>
       <div class="quick">
-        <input type="text" id="quick" placeholder="Pedido rápido: Maria 50 chaveiros  ↵" autocomplete="off" aria-label="Pedido rápido">
+        <input type="text" id="quick" placeholder="Pedido rápido: Maria 50 chaveiros" autocomplete="off" aria-label="Pedido rápido">
       </div>
       <input type="search" id="busca" placeholder="Buscar" aria-label="Buscar cliente, peça ou número">
       <button class="btn pri" id="novo" type="button">Novo pedido</button>
@@ -51,13 +45,13 @@ body{background:var(--bg);color:var(--tx);margin:0}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="logic.js"></script>
-<script src="auth.js"></script>
-<script src="store.js"></script>
-<script src="app.js"></script>
-<script src="views.js"></script>
-<script src="actions.js"></script>
-<script src="main.js"></script>
+<script src="logic.js?v=2"></script>
+<script src="auth.js?v=2"></script>
+<script src="store.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<script src="views.js?v=2"></script>
+<script src="actions.js?v=2"></script>
+<script src="main.js?v=2"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>
 </html>

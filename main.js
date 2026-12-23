@@ -7,12 +7,19 @@
   S.slow = false;
   S.forceReady = false;
 
+  const escuro = window.matchMedia('(prefers-color-scheme:dark)');
+  App.CORES = [['petroleo', 'Petróleo'], ['grafite', 'Grafite'], ['cobre', 'Cobre'], ['ameixa', 'Ameixa']];
   App.aplicarTema = () => {
-    let t = 'auto';
-    try { t = localStorage.getItem('k3d.tema') || 'auto'; } catch (e) { /* ignora */ }
-    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', t);
+    let t = S.tema || 'auto', c = S.cor || 'petroleo';
+    try { t = localStorage.getItem('k3d.tema') || t; c = localStorage.getItem('k3d.cor') || c; } catch (e) { /* ignora */ }
+    S.tema = t; S.cor = c;
+    const r = document.documentElement;
+    r.dataset.theme = t === 'auto' ? (escuro.matches ? 'dark' : 'light') : t;
+    r.dataset.cor = c;
+    const m = document.querySelector('meta[name=theme-color]');
+    if (m) m.content = r.dataset.theme === 'dark' ? '#1c2022' : '#eef0f0';
   };
+  escuro.addEventListener('change', () => App.aplicarTema());
 
   function contagens() {
     const abertos = App.orders().filter((o) => !o.enviadoEm);
@@ -25,7 +32,7 @@
 
   function chrome() {
     const cfg = App.cfg();
-    const marca = App.LOGO + '<span class="nm">' + esc(cfg.loja).replace(/3D/i, (m) => '<b>' + m + '</b>') + '</span>';
+    const marca = App.LOGO + '<span class="nm">' + esc(cfg.loja) + '</span>';
     $('#brand').innerHTML = marca;
     $('#brandm').innerHTML = marca;
     document.title = cfg.loja + ' Pedidos';
@@ -36,10 +43,10 @@
     $('#tabbar').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'mais'].map((k) =>
       '<a href="#' + k + '"' + (mobAtivo === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span></a>').join('');
     const local = Store.modo === 'local';
-    $('#sidefoot').innerHTML = '<div class="sync ' + (local ? 'off' : '') + '"><i></i><span>' + (local ? 'Só neste navegador' : Store.orders.synced ? 'Sincronizado com a equipe' : 'Conectando…') + '</span></div>' + (Store.user ? '<div class="sync" style="flex-wrap:wrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">' + (Store.user.email || '') + '</span><button class="btn sm" data-a="sair" type="button">Sair</button></div>' : '');
+    $('#sidefoot').innerHTML = '<div class="sync ' + (local ? 'off' : '') + '"><i></i><span>' + (window.SIMULACAO ? 'Simulação' : local ? 'Só neste aparelho' : Store.orders.synced ? 'Sincronizado com a equipe' : 'Conectando…') + '</span></div>' + (Store.user ? '<div class="sync" style="flex-wrap:wrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">' + (Store.user.email || '') + '</span><button class="btn sm" data-a="sair" type="button">Sair</button></div>' : '');
     const b = $('#banner');
     let msg = '';
-    if (local) msg = 'Modo local: os dados ficam só neste navegador e não aparecem para seu sócio. Abra a página pelo link do Claude, com a conta conectada, para sincronizar.';
+    if (local && !window.SIMULACAO) msg = 'Modo local: os dados ficam só neste aparelho. Preencha o firebase-config.js para sincronizar com a equipe.';
     else if (!Store.orders.synced && S.slow) msg = 'O banco não respondeu agora. Você vê os últimos dados salvos, que podem estar desatualizados.';
     b.hidden = !msg;
     b.textContent = msg;

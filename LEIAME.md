@@ -35,3 +35,7 @@ No app dentro do Claude: Ajustes > Backup > baixar. No app novo: Ajustes > Impor
 - Os valores de firebase-config.js não são segredo. Quem protege os dados são o login e as regras (passo 3).
 - Não deixe outras pessoas se cadastrarem: só os e-mails listados nas regras conseguem ver ou gravar.
 - Para atualizar o app depois: no GitHub, abra o arquivo, edite ou envie a nova versão e faça Commit.
+
+## Tela cheia no celular
+O app instalado abre sem a barra de notificação e sem os botões do Android (deslize da borda para eles aparecerem).
+Quem já tinha instalado precisa remover o app da tela inicial e instalar de novo. No iPhone a Apple não permite esconder a barra de cima.

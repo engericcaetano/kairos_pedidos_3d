@@ -21,7 +21,20 @@
     mais: I('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>')
   };
   App.LOGO =
-    '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M16 2.5 28 9.2v13.6L16 29.5 4 22.8V9.2z"/><path d="M9.5 13h13M9.5 16.5h13M9.5 20h13" stroke="var(--ac)" stroke-linecap="round"/></svg>';
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="var(--ac)"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="var(--acx)" stroke-opacity=".45" stroke-width="1.4"/><circle cx="16" cy="16" r="7.6" fill="none" stroke="var(--acx)" stroke-opacity=".7" stroke-width="1.4"/><circle cx="16" cy="16" r="4" fill="var(--acx)"/></svg>';
+  // Carretel visto de frente. "volta" = progresso da impressão; "rolo" = quanto filamento sobra no rolo.
+  const base = '<circle cx="50" cy="50" r="48" class="sp-aba"/>';
+  const cubo = '<circle cx="50" cy="50" r="17" class="sp-cubo"/><circle cx="50" cy="50" r="6" class="sp-furo"/>';
+  const fios = [23, 28, 33, 38].map((r) => '<circle cx="50" cy="50" r="' + r + '" class="sp-fio"/>').join('');
+  App.volta = (hex, pct) => {
+    const c = 2 * Math.PI * 31, p = Math.max(0, Math.min(1, pct || 0));
+    return '<svg class="spool" viewBox="0 0 100 100" aria-hidden="true">' + base + '<circle cx="50" cy="50" r="31" class="sp-trilho"/>' +
+      (p ? '<circle cx="50" cy="50" r="31" fill="none" stroke-width="26" stroke="' + App.esc(hex || 'var(--aci)') + '" stroke-dasharray="' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>' : '') + fios + cubo + '</svg>';
+  };
+  App.rolo = (hex, pct) => {
+    const p = Math.max(0, Math.min(1, pct || 0));
+    return '<svg class="spool" viewBox="0 0 100 100" aria-hidden="true">' + base + '<circle cx="50" cy="50" r="' + (17 + 27 * p).toFixed(1) + '" fill="' + App.esc(hex || '#888') + '"/>' + [23, 28, 33, 38].filter((r) => r < 17 + 27 * p).map((r) => '<circle cx="50" cy="50" r="' + r + '" class="sp-fio"/>').join('') + cubo + '</svg>';
+  };
 
   // ----- dados -----
   App.cfg = () => {
@@ -33,7 +46,7 @@
   App.clientes = () => Store.clientes.list();
   App.fils = () => Store.filamentos.list();
   App.fone = (o) => (Store.clientes.get(o.clienteId) || {}).fone || '';
-  App.filNome = (f) => [f.material, f.nome].filter(Boolean).join(' ') + (f.marca ? ' · ' + f.marca : '');
+  App.filNome = (f) => [f.material, f.nome].filter(Boolean).join(' ') + (f.marca ? ' ' + f.marca : '');
   App.recebido = (o) => Store.caixa.list().filter((m) => m.tipo === 'entrada' && m.pedidoId === o.id).reduce((s, m) => s + K.num(m.valor), 0);
   App.pagStatus = (o) => {
     const v = K.num(o.valor), r = App.recebido(o);
@@ -45,7 +58,7 @@
   };
   App.pagTag = (o) => { const s = App.pagStatus(o); return s ? '<span class="tag ' + s.cls + '">' + s.txt + '</span>' : ''; };
   App.lancaEntrada = (o, valor, forma, desc, cat) => {
-    const m = { id: K.uid(), tipo: 'entrada', valor: Math.round(valor * 100) / 100, data: K.isoDia(new Date()), forma: forma || 'Pix', categoria: cat || 'Venda', pedidoId: o.id, descricao: desc || 'Pedido ' + K.codigo(o.codigo) + ' · ' + o.clienteNome, criadoEm: Date.now() };
+    const m = { id: K.uid(), tipo: 'entrada', valor: Math.round(valor * 100) / 100, data: K.isoDia(new Date()), forma: forma || 'Pix', categoria: cat || 'Venda', pedidoId: o.id, descricao: desc || 'Pedido ' + K.codigo(o.codigo) + ', ' + o.clienteNome, criadoEm: Date.now() };
     Store.caixa.commit(m.id, m);
     return m;
   };

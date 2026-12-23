@@ -51,8 +51,8 @@
           box.id = 'login';
           box.style.cssText = 'position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;padding:20px;font-family:var(--fb)';
           box.innerHTML = '<form style="width:100%;max-width:340px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:24px;display:grid;gap:12px">' +
-            '<div style="font:700 26px var(--fd);letter-spacing:.02em">KAIROS <span style="color:var(--ac)">3D</span></div>' +
-            '<div style="color:var(--mu);font-size:14px;margin-top:-6px">Gestão de pedidos. Entre para continuar.</div>' +
+            '<div style="font:700 26px var(--fd);letter-spacing:0">Kairos 3D</div>' +
+            '<div style="color:var(--mu);font-size:14px;margin-top:-6px">Entre para ver os pedidos da loja.</div>' +
             '<label style="display:grid;gap:4px;font-size:13px;color:var(--mu)">E-mail<input name="e" type="email" autocomplete="username" required style="font:inherit;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--sf2);color:var(--tx)"></label>' +
             '<label style="display:grid;gap:4px;font-size:13px;color:var(--mu)">Senha<input name="s" type="password" autocomplete="current-password" required style="font:inherit;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--sf2);color:var(--tx)"></label>' +
             '<div id="login-msg" role="alert" style="min-height:18px;font-size:13px;color:var(--bad)">' + (aviso || '') + '</div>' +

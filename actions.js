@@ -24,13 +24,13 @@
         '<select data-c="etapaItem" data-oid="' + o.id + '" data-iid="' + it.id + '" aria-label="Etapa" ' + (o.enviadoEm ? 'disabled' : '') + '>' + K.ETAPAS.map((e) => opt(e.id, e.nome, e.id === it.etapa)).join('') + '</select></div></div>';
     }).join('');
     const corpo =
-      '<dl class="kv"><dt>Cliente</dt><dd>' + esc(o.clienteNome) + (cli.fone ? ' · ' + esc(cli.fone) : '') + '</dd>' +
+      '<dl class="kv"><dt>Cliente</dt><dd>' + esc(o.clienteNome) + (cli.fone ? ', ' + esc(cli.fone) : '') + '</dd>' +
       '<dt>Prazo</dt><dd>' + (o.prazo ? esc(K.dueInfo(o.prazo).fmt) + ' ' + App.dueTag(o.prazo) : 'Sem prazo') + '</dd>' +
       '<dt>Valor</dt><dd>' + (o.valor ? K.money(o.valor) : 'Não informado') + '</dd>' +
       (o.valor || App.recebido(o) ? '<dt>Recebido</dt><dd>' + K.money(App.recebido(o)) + (o.valor ? (App.recebido(o) >= K.num(o.valor) ? ' <span class="tag ok">Pago</span>' : ' ' + App.pagTag(o) + ' <span class="tag warn">Falta ' + K.money(K.num(o.valor) - App.recebido(o)) + '</span>') : '') + '</dd>' : '') +
       (o.rastreio ? '<dt>Rastreio</dt><dd>' + esc(o.rastreio) + '</dd>' : '') +
       (o.obs ? '<dt>Observações</dt><dd>' + esc(o.obs) + '</dd>' : '') +
-      '<dt>Criado</dt><dd>' + esc(App.fmtData(o.criadoEm)) + (o.enviadoEm ? ' · enviado em ' + esc(App.fmtData(o.enviadoEm)) : '') + '</dd></dl>' +
+      '<dt>Criado</dt><dd>' + esc(App.fmtData(o.criadoEm)) + (o.enviadoEm ? ', enviado em ' + esc(App.fmtData(o.enviadoEm)) : '') + '</dd></dl>' +
       '<h3 class="sub">Itens</h3>' + (itens || '<div class="empty">Sem itens.</div>') +
       '<h3 class="sub" style="margin-top:14px">Avisar o cliente</h3><div class="acts" style="margin-top:0">' +
       (cli.fone ? wa('novo', 'Pedido recebido') + wa('pronto', 'Pedido pronto') + wa('enviado', 'Pedido enviado') : '<span class="mu">Cadastre o WhatsApp do cliente em Editar para usar as mensagens prontas.</span>') + '</div>';
@@ -38,7 +38,7 @@
       '<div class="acts" style="margin:0"><button class="btn dng sm" data-a="excluirPedido" data-oid="' + o.id + '">Excluir</button></div>' +
       '<div class="acts" style="margin:0">' + (K.num(o.valor) > App.recebido(o) ? '<button class="btn sm" data-a="pagar" data-oid="' + o.id + '">Registrar pagamento</button>' : '') + '<button class="btn sm" data-a="copiar" data-oid="' + o.id + '">Copiar resumo</button>' + (o.enviadoEm ? '' : '<button class="btn sm" data-a="editar" data-oid="' + o.id + '">Editar</button>') +
       (st === 'pronto' ? '<button class="btn pri" data-a="enviar" data-oid="' + o.id + '">Marcar enviado</button>' : '') + (o.enviadoEm ? '<button class="btn" data-a="reabrir" data-oid="' + o.id + '">Reabrir</button>' : '') + '</div>';
-    return dlg(K.codigo(o.codigo) + ' · ' + esc(o.clienteNome), corpo, rod, App.pill(st) + ' &nbsp;' + Math.round(K.orderPct(o) * 100) + '% concluído');
+    return dlg('<span class="mu">' + K.codigo(o.codigo) + '</span> ' + esc(o.clienteNome), corpo, rod, App.pill(st) + ' &nbsp;' + Math.round(K.orderPct(o) * 100) + '% concluído');
   };
   App.updateDlg = () => {
     if (!S.dlg || S.dlg.type !== 'order') return;
@@ -143,7 +143,7 @@
       const o = App.criarPedido(Object.assign({ cliente, fone, itens: rows.map((r) => f0(r)) }, comum));
       if (rec > 0) {
         const inteiro = rec >= comum.valor - 0.005;
-        App.lancaEntrada(o, rec, $('#f-forma').value, 'Pedido ' + K.codigo(o.codigo) + ' · ' + o.clienteNome + (inteiro ? '' : ' (sinal)'), inteiro ? 'Venda' : 'Sinal ou adiantamento');
+        App.lancaEntrada(o, rec, $('#f-forma').value, 'Pedido ' + K.codigo(o.codigo) + ', ' + o.clienteNome + (inteiro ? '' : ' (sinal)'), inteiro ? 'Venda' : 'Sinal ou adiantamento');
       }
       App.closeDlg();
       toast('Pedido ' + K.codigo(o.codigo) + ' criado' + (rec > 0 ? ' e pagamento lançado no Caixa' : ''));
@@ -215,7 +215,7 @@
     if (!o) return;
     const ps = App.pagStatus(o);
     const quitar = ps && ps.falta > 0 && $('#f-rest') && $('#f-rest').checked;
-    if (quitar) App.lancaEntrada(o, ps.falta, $('#f-forma2').value, 'Pedido ' + K.codigo(o.codigo) + ' · ' + o.clienteNome + ' (restante)', 'Venda');
+    if (quitar) App.lancaEntrada(o, ps.falta, $('#f-forma2').value, 'Pedido ' + K.codigo(o.codigo) + ', ' + o.clienteNome + ' (restante)', 'Venda');
     Store.orders.commit(o.id, Object.assign(K.clone(o), { enviadoEm: Date.now(), rastreio: ($('#f-rastreio').value || '').trim() }));
     App.closeDlg();
     toast('Pedido ' + K.codigo(o.codigo) + ' enviado' + (quitar ? ' e restante lançado no Caixa' : (ps && ps.falta > 0 ? '. Ainda falta receber ' + K.money(ps.falta) : '')));
@@ -244,7 +244,7 @@
       '<label>Valor (R$)<input id="m-valor" type="number" min="0" step="0.01" inputmode="decimal" value="' + (v.valor || '') + '"></label>' +
       '<label>Forma<select id="m-forma">' + FORMAS.map((f) => opt(f, f, f === v.forma)).join('') + '</select></label>' +
       '<label>Categoria<select id="m-cat">' + catOpts(v.tipo, v.categoria) + '</select></label>' +
-      '<label id="m-pedido-box"' + (v.tipo === 'entrada' ? '' : ' hidden') + '>Pedido relacionado<select id="m-pedido" data-c="movPedido"><option value="">Sem pedido</option>' + pedidos.map((o) => opt(o.id, K.codigo(o.codigo) + ' · ' + o.clienteNome + (o.valor ? ' · ' + K.money(o.valor) : ''), o.id === v.pedidoId)).join('') + '</select></label>' +
+      '<label id="m-pedido-box"' + (v.tipo === 'entrada' ? '' : ' hidden') + '>Pedido relacionado<select id="m-pedido" data-c="movPedido"><option value="">Sem pedido</option>' + pedidos.map((o) => opt(o.id, K.codigo(o.codigo) + ', ' + o.clienteNome + (o.valor ? ' · ' + K.money(o.valor) : ''), o.id === v.pedidoId)).join('') + '</select></label>' +
       '<label class="w">Descrição<input id="m-desc" value="' + esc(v.descricao) + '" placeholder="Ex.: Rolo PLA preto, Sinal da Maria"></label></div>';
     const rod = (m ? '<button class="btn dng sm" data-a="excluirMov" data-id="' + m.id + '">Excluir</button>' : '<span></span>') + '<div class="acts" style="margin:0"><button class="btn" data-a="fechar">Cancelar</button><button class="btn pri" data-a="salvarMov"' + (m ? ' data-id="' + m.id + '"' : '') + '>Salvar lançamento</button></div>';
     return dlg(m ? 'Editar lançamento' : (v.tipo === 'entrada' ? 'Nova entrada' : 'Nova saída'), corpo, rod);
@@ -255,7 +255,7 @@
     const o = Store.orders.get(el.dataset.oid);
     if (!o) return;
     const falta = Math.max(0, Math.round((K.num(o.valor) - App.recebido(o)) * 100) / 100);
-    App.openDlg(movForm(null, { tipo: 'entrada', pedidoId: o.id, valor: falta || '', categoria: 'Venda', descricao: 'Pedido ' + K.codigo(o.codigo) + ' · ' + o.clienteNome }), { type: 'form' });
+    App.openDlg(movForm(null, { tipo: 'entrada', pedidoId: o.id, valor: falta || '', categoria: 'Venda', descricao: 'Pedido ' + K.codigo(o.codigo) + ', ' + o.clienteNome }), { type: 'form' });
   };
   C.movTipo = (el) => {
     $('#m-cat').innerHTML = catOpts(el.value, '');
@@ -266,7 +266,7 @@
     const o = Store.orders.get(el.value);
     if (!o) return;
     if (!$('#m-valor').value) $('#m-valor').value = Math.max(0, Math.round((K.num(o.valor) - App.recebido(o)) * 100) / 100) || '';
-    if (!$('#m-desc').value.trim()) $('#m-desc').value = 'Pedido ' + K.codigo(o.codigo) + ' · ' + o.clienteNome;
+    if (!$('#m-desc').value.trim()) $('#m-desc').value = 'Pedido ' + K.codigo(o.codigo) + ', ' + o.clienteNome;
     $('#m-cat').value = 'Venda';
   };
   A.salvarMov = (el) => {
@@ -280,7 +280,7 @@
     const categoria = $('#m-cat').value;
     Store.caixa.commit(id, Object.assign({}, ant, {
       tipo, valor, data: $('#m-data').value || K.isoDia(new Date()), forma: $('#m-forma').value, categoria, pedidoId,
-      descricao: $('#m-desc').value.trim() || (o ? 'Pedido ' + K.codigo(o.codigo) + ' · ' + o.clienteNome : categoria)
+      descricao: $('#m-desc').value.trim() || (o ? 'Pedido ' + K.codigo(o.codigo) + ', ' + o.clienteNome : categoria)
     }));
     S.mes = ($('#m-data').value || K.isoDia(new Date())).slice(0, 7);
     App.closeDlg();
@@ -371,6 +371,7 @@
   A.impDel = (el) => App.arm(el, 'Clique de novo para remover', () => App.saveCfg({ impressoras: App.cfg().impressoras.filter((p) => p.id !== el.dataset.id) }));
   A.tema = (el) => {
     const k = el.dataset.k;
+    S.tema = k;
     try { localStorage.setItem('k3d.tema', k); } catch (e) { /* ignora */ }
     App.aplicarTema();
     App.render();
@@ -379,6 +380,14 @@
   // ---------- Arquivos ----------
   async function salvarArquivo(nome, blob) {
     try {
+      if (!(window.claude && window.claude.use)) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = nome;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        toast(window.SIMULACAO ? 'Na simulação o arquivo não é baixado' : 'Arquivo salvo em Downloads');
+        return;
+      }
       const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
       if (!dl) { toast('Download indisponível nesta tela'); return; }
       await dl.save({ filename: nome, data: blob });
@@ -457,6 +466,20 @@
     throw new Error('formato');
   };
 
+  A.cor = (el) => {
+    try { localStorage.setItem('k3d.cor', el.dataset.k); } catch (e) { /* ignora */ }
+    S.cor = el.dataset.k;
+    App.aplicarTema(); App.render();
+  };
+  A.telaCheia = () => {
+    const d = document;
+    if (d.fullscreenElement) d.exitFullscreen();
+    else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('Este navegador não permitiu a tela cheia'));
+  };
+  A.ir = (el) => {
+    if (el.dataset.f) S.pedFiltro = el.dataset.f;
+    if (location.hash === '#' + el.dataset.k) App.render(); else location.hash = '#' + el.dataset.k;
+  };
   A.sair = () => { if (window.Auth) window.Auth.sair(); };
   A.exemplos = () => {
     if (!App.cfg().impressoras.length) App.saveCfg({ impressoras: [{ id: K.uid(), nome: 'Impressora 1' }, { id: K.uid(), nome: 'Impressora 2' }] });
