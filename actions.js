@@ -115,6 +115,13 @@
   C.pagSel = () => recSugerido();
   document.addEventListener('input', (e) => { if (e.target.id === 'f-valor' && $('#f-pag') && $('#f-pag').value !== '0') recSugerido(); });
   A.novo = () => { App.openDlg(formHtml(null), { type: 'form' }); const i = $('#f-cliente'); if (i) i.focus(); };
+  // Abre o pedido novo já com a peça e o valor vindos da calculadora.
+  App.novoPedidoCom = (item, valor) => {
+    App.openDlg(formHtml(null), { type: 'form' });
+    $('#f-itens').innerHTML = itemRow(Object.assign(K.novoItem(), item, { id: '' }));
+    $('#f-valor').value = valor || '';
+    $('#f-cliente').focus();
+  };
   A.editar = (el) => { const o = Store.orders.get(el.dataset.oid); if (o) App.openDlg(formHtml(o), { type: 'form' }); };
   A.addItem = () => { const box = $('#f-itens'); box.insertAdjacentHTML('beforeend', itemRow(K.novoItem({ id: '', peca: 'Peça' }))); const rows = $$('.irow', box); const inp = $('[data-f="peca"]', rows[rows.length - 1]); if (inp) inp.focus(); };
   A.rmItem = (el) => { if ($$('#f-itens .irow').length <= 1) { toast('O pedido precisa de pelo menos um item'); return; } el.closest('.irow').remove(); };
@@ -332,12 +339,13 @@
 
   // ---------- Estoque ----------
   function filForm(f) {
-    const v = f || { material: 'PLA', marca: '', nome: '', hex: '#ff7a33', pesoRolo: 1000, restante: 1000, minimo: 150 };
+    const v = f || { material: 'PLA', marca: '', nome: '', hex: '#3f93ad', pesoRolo: 1000, restante: 1000, minimo: 150 };
     const mats = ['PLA', 'PLA Silk', 'PETG', 'ABS', 'ASA', 'TPU', 'Outro'];
     const corpo = '<div class="f"><label>Material<select id="s-mat">' + mats.map((m) => opt(m, m, m === v.material)).join('') + '</select></label><label>Marca<input id="s-marca" value="' + esc(v.marca) + '"></label>' +
       '<label>Nome da cor<input id="s-nome" value="' + esc(v.nome) + '" placeholder="Ex.: Preto fosco"></label><label>Cor<input id="s-hex" type="color" value="' + esc(v.hex) + '"></label>' +
       '<label>Peso do rolo (g)<input id="s-peso" type="number" min="1" value="' + v.pesoRolo + '"></label><label>Restante (g)<input id="s-rest" type="number" min="0" value="' + Math.round(K.num(v.restante)) + '"></label>' +
-      '<label class="w">Avisar quando restar menos de (g)<input id="s-min" type="number" min="0" value="' + v.minimo + '"></label></div>';
+      '<label>Preço do rolo (R$)<input id="s-preco" type="number" min="0" step="0.01" inputmode="decimal" value="' + (v.preco || '') + '" placeholder="Usado na calculadora"></label>' +
+      '<label>Avisar quando restar menos de (g)<input id="s-min" type="number" min="0" value="' + v.minimo + '"></label></div>';
     const rod = (f ? '<button class="btn dng sm" data-a="filDel" data-id="' + f.id + '">Excluir</button>' : '<span></span>') + '<div class="acts" style="margin:0"><button class="btn" data-a="fechar">Cancelar</button><button class="btn pri" data-a="salvarFil"' + (f ? ' data-id="' + f.id + '"' : '') + '>Salvar</button></div>';
     return dlg(f ? 'Editar filamento' : 'Novo filamento', corpo, rod);
   }
@@ -348,7 +356,7 @@
     const ant = Store.filamentos.get(id) || {};
     Store.filamentos.commit(id, Object.assign({}, ant, {
       material: $('#s-mat').value, marca: $('#s-marca').value.trim(), nome: $('#s-nome').value.trim(), hex: $('#s-hex').value,
-      pesoRolo: K.num($('#s-peso').value, 1000) || 1000, restante: K.num($('#s-rest').value), minimo: K.num($('#s-min').value)
+      pesoRolo: K.num($('#s-peso').value, 1000) || 1000, restante: K.num($('#s-rest').value), minimo: K.num($('#s-min').value), preco: K.num($('#s-preco').value)
     }));
     App.closeDlg();
     toast('Filamento salvo');
@@ -396,7 +404,7 @@
   }
   App.backupObj = () => {
     const lim = (l) => l.map((x) => { const c = K.clone(x); return c; });
-    return { app: 'kairos3d', versao: 2, geradoEm: new Date().toISOString(), orders: lim(App.orders()), clientes: lim(App.clientes()), filamentos: lim(App.fils()), caixa: lim(Store.caixa.list()), config: Store.config.get('main') || {} };
+    return { app: 'kairos3d', versao: 2, geradoEm: new Date().toISOString(), orders: lim(App.orders()), clientes: lim(App.clientes()), filamentos: lim(App.fils()), caixa: lim(Store.caixa.list()), calculos: lim(Store.calculos.list()), config: Store.config.get('main') || {} };
   };
   A.backup = () => salvarArquivo('kairos3d-backup-' + K.isoDia(new Date()) + '.json', new Blob([JSON.stringify(App.backupObj(), null, 1)], { type: 'application/json' }));
 
@@ -436,7 +444,7 @@
     }
     if (dados && dados.versao === 2) {
       let d = 0;
-      ['clientes', 'filamentos', 'caixa', 'orders'].forEach((nome) => (dados[nome] || []).forEach((x) => { if (x && x.id) { Store[nome].commit(x.id, x, d++ * 150); if (nome === 'orders') n++; } }));
+      ['clientes', 'filamentos', 'caixa', 'calculos', 'orders'].forEach((nome) => (dados[nome] || []).forEach((x) => { if (x && x.id) { Store[nome].commit(x.id, x, d++ * 150); if (nome === 'orders') n++; } }));
       if (dados.config && Object.keys(dados.config).length) Store.config.commit('main', Object.assign({}, Store.config.get('main') || {}, dados.config), d * 150);
       return n + ' pedidos restaurados';
     }

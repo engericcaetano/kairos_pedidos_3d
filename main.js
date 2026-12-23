@@ -2,8 +2,8 @@
 (function (App) {
   'use strict';
   const { S, A, C, V, esc, $, $$ } = App;
-  const VIEWS = ['painel', 'producao', 'pedidos', 'entregas', 'caixa', 'clientes', 'estoque', 'ajustes', 'mais'];
-  const NOMES = { painel: 'Painel', producao: 'Produção', pedidos: 'Pedidos', entregas: 'Entregas', caixa: 'Caixa', clientes: 'Clientes', estoque: 'Estoque', ajustes: 'Ajustes', mais: 'Mais' };
+  const VIEWS = ['painel', 'producao', 'pedidos', 'entregas', 'calculadora', 'caixa', 'clientes', 'estoque', 'ajustes', 'mais'];
+  const NOMES = { painel: 'Painel', producao: 'Produção', pedidos: 'Pedidos', entregas: 'Entregas', calculadora: 'Calculadora', caixa: 'Caixa', clientes: 'Clientes', estoque: 'Estoque', ajustes: 'Ajustes', mais: 'Mais' };
   S.slow = false;
   S.forceReady = false;
 
@@ -37,9 +37,9 @@
     $('#brandm').innerHTML = marca;
     document.title = cfg.loja + ' Pedidos';
     const n = contagens();
-    $('#nav').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'caixa', 'clientes', 'estoque', 'ajustes'].map((k) =>
+    $('#nav').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'calculadora', 'caixa', 'clientes', 'estoque', 'ajustes'].map((k) =>
       '<a href="#' + k + '"' + (S.view === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span>' + (n[k] ? '<span class="n">' + n[k] + '</span>' : '') + '</a>').join('');
-    const mobAtivo = ['caixa', 'clientes', 'estoque', 'ajustes'].includes(S.view) ? 'mais' : S.view;
+    const mobAtivo = ['calculadora', 'caixa', 'clientes', 'estoque', 'ajustes'].includes(S.view) ? 'mais' : S.view;
     $('#tabbar').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'mais'].map((k) =>
       '<a href="#' + k + '"' + (mobAtivo === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span></a>').join('');
     const local = Store.modo === 'local';
@@ -65,16 +65,20 @@
       v.innerHTML = '<div class="empty"><b>Carregando</b>Buscando seus pedidos…</div>';
       return;
     }
+    // a calculadora mantém os campos no lugar; só é redesenhada quando algo de fora mudou
+    if (S.view === 'calculadora' && $('#calc') && !S.calcNovo && App.calcIgual()) { App.calcLista(); App.updateDlg(); return; }
+    S.calcNovo = false;
     v.innerHTML = V[S.view]();
+    if (S.view === 'calculadora') App.calcAtualiza();
     App.updateDlg();
   };
 
-  let raf = 0;
+  let raf = 0, dedo = false;
   function agendar() {
     if (raf) return;
     raf = requestAnimationFrame(() => {
       raf = 0;
-      if (S.dragging || editando()) { S.again = true; return; }
+      if (S.dragging || dedo || editando()) { S.again = true; return; }
       App.render();
     });
   }
@@ -82,6 +86,7 @@
   function rota() {
     const h = location.hash.replace('#', '');
     S.view = VIEWS.includes(h) ? h : 'painel';
+    if (S.view === 'calculadora') S.calcNovo = true;
     App.render();
     window.scrollTo(0, 0);
   }
@@ -98,9 +103,11 @@
     const el = e.target.closest('[data-c]');
     if (el && C[el.dataset.c]) C[el.dataset.c](el, e);
   });
-  document.addEventListener('focusout', () => {
-    setTimeout(() => { if (S.again && !editando()) App.render(); }, 0);
-  });
+  // Com o dedo ou o mouse apertado a tela não é redesenhada, senão o toque se perde.
+  const depois = () => { if (S.again && !dedo && !editando()) App.render(); };
+  document.addEventListener('focusout', () => setTimeout(depois, 0));
+  document.addEventListener('pointerdown', () => { dedo = true; }, true);
+  ['pointerup', 'pointercancel'].forEach((k) => document.addEventListener(k, () => setTimeout(() => { dedo = false; depois(); }, 60), true));
 
   // arrastar entre colunas (notebook)
   document.addEventListener('dragstart', (e) => {

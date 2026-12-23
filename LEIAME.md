@@ -42,3 +42,6 @@ Quem já tinha instalado precisa remover o app da tela inicial e instalar de nov
 
 ## Relatório em Excel
 Ajustes > Baixar relatório em Excel. Precisa dos arquivos planilha.js, planilha-modelo.js e jszip.min.js no repositório.
+
+## Calculadora de preço
+Menu > Calculadora (no celular, em Mais). Os custos da loja ficam salvos para os dois usuários; as peças salvas entram no backup.

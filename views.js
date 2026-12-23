@@ -411,7 +411,7 @@
   };
 
   V.mais = () =>
-    head('Mais') + '<nav class="menu">' + [['caixa', 'Caixa', 'Entradas, saídas e saldo'], ['clientes', 'Clientes', 'Cadastro, WhatsApp e histórico'], ['estoque', 'Estoque', 'Filamentos e avisos de falta'], ['ajustes', 'Ajustes', 'Aparência, impressoras, mensagens e backup']].map(([k, n, d]) =>
+    head('Mais') + '<nav class="menu">' + [['calculadora', 'Calculadora', 'Custo, preço de venda e lucro da peça'], ['caixa', 'Caixa', 'Entradas, saídas e saldo'], ['clientes', 'Clientes', 'Cadastro, WhatsApp e histórico'], ['estoque', 'Estoque', 'Filamentos e avisos de falta'], ['ajustes', 'Ajustes', 'Aparência, impressoras, mensagens e backup']].map(([k, n, d]) =>
       '<a href="#' + k + '">' + App.ICON[k] + '<span><b>' + n + '</b><small>' + d + '</small></span></a>').join('') + '</nav>' +
       (Store.user ? '<div class="acts" style="margin-top:20px"><button class="btn" data-a="sair">Sair (' + esc(Store.user.email || '') + ')</button></div>' : '');
 })(window.App);

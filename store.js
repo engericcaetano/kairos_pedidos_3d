@@ -144,9 +144,10 @@
     filamentos: new Coll('filamentos'),
     config: new Coll('config'),
     caixa: new Coll('caixa'),
+    calculos: new Coll('calculos'),
     modo: 'conectando',
     onError: null,
-    all() { return [this.orders, this.clientes, this.filamentos, this.config, this.caixa]; },
+    all() { return [this.orders, this.clientes, this.filamentos, this.config, this.caixa, this.calculos]; },
     async init() {
       let db = null;
       const cfg = g.FIREBASE_CONFIG;
