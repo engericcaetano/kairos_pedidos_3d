@@ -58,5 +58,6 @@ body{background:var(--bg);color:var(--tx);margin:0}
 <script src="views.js"></script>
 <script src="actions.js"></script>
 <script src="main.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>
 </html>
