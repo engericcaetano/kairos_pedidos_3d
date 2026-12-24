@@ -3,7 +3,8 @@
   'use strict';
   const { S, A, C, V, esc, $, $$ } = App;
   const VIEWS = ['painel', 'producao', 'pedidos', 'entregas', 'calculadora', 'caixa', 'clientes', 'estoque', 'ajustes', 'mais'];
-  const NOMES = { painel: 'Painel', producao: 'Produção', pedidos: 'Pedidos', entregas: 'Entregas', calculadora: 'Calculadora', caixa: 'Caixa', clientes: 'Clientes', estoque: 'Estoque', ajustes: 'Ajustes', mais: 'Mais' };
+  const SIMPLES = ['quadro', 'caixa', 'calculadora', 'ajustes']; // telas do modo post-it
+  const NOMES = { quadro: 'Quadro', painel: 'Painel', producao: 'Produção', pedidos: 'Pedidos', entregas: 'Entregas', calculadora: 'Calculadora', caixa: 'Caixa', clientes: 'Clientes', estoque: 'Estoque', ajustes: 'Ajustes', mais: 'Mais' };
   S.slow = false;
   S.forceReady = false;
 
@@ -32,6 +33,9 @@
 
   function chrome() {
     const cfg = App.cfg();
+    document.documentElement.toggleAttribute('data-simples', !!S.simples);
+    document.documentElement.dataset.view = S.view || '';
+    $('#novo').textContent = S.simples ? 'Novo post-it' : 'Novo pedido';
     const marca = App.LOGO + '<span class="nm">' + esc(cfg.loja) + '</span>';
     $('#brand').innerHTML = marca;
     $('#brandm').innerHTML = marca;
@@ -40,8 +44,9 @@
     $('#nav').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'calculadora', 'caixa', 'clientes', 'estoque', 'ajustes'].map((k) =>
       '<a href="#' + k + '"' + (S.view === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span>' + (n[k] ? '<span class="n">' + n[k] + '</span>' : '') + '</a>').join('');
     const mobAtivo = ['calculadora', 'caixa', 'clientes', 'estoque', 'ajustes'].includes(S.view) ? 'mais' : S.view;
-    $('#tabbar').innerHTML = ['painel', 'producao', 'pedidos', 'entregas', 'mais'].map((k) =>
-      '<a href="#' + k + '"' + (mobAtivo === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span></a>').join('');
+    $('#navs').innerHTML = S.simples ? SIMPLES.map((k) => '<a href="#' + k + '"' + (S.view === k ? ' aria-current="page"' : '') + '>' + NOMES[k] + '</a>').join('') : '';
+    $('#tabbar').innerHTML = (S.simples ? SIMPLES : ['painel', 'producao', 'pedidos', 'entregas', 'mais']).map((k) =>
+      '<a href="#' + k + '"' + ((S.simples ? S.view : mobAtivo) === k ? ' aria-current="page"' : '') + '>' + App.ICON[k] + '<span>' + NOMES[k] + '</span></a>').join('');
     const local = Store.modo === 'local';
     $('#sidefoot').innerHTML = '<div class="sync ' + (local ? 'off' : '') + '"><i></i><span>' + (window.SIMULACAO ? 'Simulação' : local ? 'Só neste aparelho' : Store.orders.synced ? 'Sincronizado com a equipe' : 'Conectando…') + '</span></div>' + (Store.user ? '<div class="sync" style="flex-wrap:wrap"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">' + (Store.user.email || '') + '</span><button class="btn sm" data-a="sair" type="button">Sair</button></div>' : '');
     const b = $('#banner');
@@ -68,7 +73,9 @@
     // a calculadora mantém os campos no lugar; só é redesenhada quando algo de fora mudou
     if (S.view === 'calculadora' && $('#calc') && !S.calcNovo && App.calcIgual()) { App.calcLista(); App.updateDlg(); return; }
     S.calcNovo = false;
+    const pos = S.view === 'quadro' ? App.quadroPos() : null;
     v.innerHTML = V[S.view]();
+    if (S.view === 'quadro') App.quadroVolta(pos);
     if (S.view === 'calculadora') App.calcAtualiza();
     App.updateDlg();
   };
@@ -85,11 +92,13 @@
 
   function rota() {
     const h = location.hash.replace('#', '');
-    S.view = VIEWS.includes(h) ? h : 'painel';
+    S.view = S.simples ? (SIMPLES.includes(h) ? h : 'quadro') : VIEWS.includes(h) ? h : 'painel';
     if (S.view === 'calculadora') S.calcNovo = true;
     App.render();
     window.scrollTo(0, 0);
   }
+
+  App.rota = rota;
 
   // cliques e mudanças
   document.addEventListener('click', (e) => {
@@ -111,7 +120,7 @@
 
   // arrastar entre colunas (notebook)
   document.addEventListener('dragstart', (e) => {
-    const c = e.target.closest && e.target.closest('.card[data-iid]');
+    const c = e.target.closest && e.target.closest('.card[data-iid],.nota[data-iid]');
     if (!c) return;
     S.dragging = true;
     S.drag = { oid: c.dataset.oid, iid: c.dataset.iid };
@@ -126,7 +135,7 @@
     if (S.again) App.render();
   });
   document.addEventListener('dragover', (e) => {
-    const col = e.target.closest && e.target.closest('.col[data-e]');
+    const col = e.target.closest && e.target.closest('.col[data-e],.qc[data-e]');
     if (col && S.drag) {
       e.preventDefault();
       $$('.over').forEach((x) => { if (x !== col) x.classList.remove('over'); });
@@ -134,19 +143,20 @@
     }
   });
   document.addEventListener('drop', (e) => {
-    const col = e.target.closest && e.target.closest('.col[data-e]');
+    const col = e.target.closest && e.target.closest('.col[data-e],.qc[data-e]');
     if (!col || !S.drag) return;
     e.preventDefault();
     const { oid, iid } = S.drag;
     S.drag = null;
     S.dragging = false;
     const o = Store.orders.get(oid);
-    if (o && o.itens[iid] && o.itens[iid].etapa !== col.dataset.e) App.mutItem(oid, iid, (it) => K.setEtapa(it, col.dataset.e));
+    if (S.simples) App.moverNota(oid, iid, col.dataset.e);
+    else if (o && o.itens[iid] && o.itens[iid].etapa !== col.dataset.e) App.mutItem(oid, iid, (it) => K.setEtapa(it, col.dataset.e));
     App.render();
   });
 
   // barra de cima
-  $('#novo').addEventListener('click', () => A.novo());
+  $('#novo').addEventListener('click', () => (S.simples ? A.notaNova() : A.novo()));
   $('#busca').addEventListener('input', (e) => { S.busca = e.target.value; App.render(); });
   $('#quick').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;

@@ -49,29 +49,23 @@
           '<span class="tag ' + (d.nivel === 'ok' ? '' : d.nivel) + '">' + esc(d.texto) + '</span></button>').join('') + '</div>'
       : empty('Nenhum prazo apertado', 'Pedidos com prazo para hoje, amanhã ou atrasados aparecem aqui.');
 
-    // impressoras
-    const imps = App.cfg().impressoras;
-    const imprimindo = its.filter(({ it }) => it.etapa === 'imprimindo');
-    const blocoImp = (nome, lista) => {
-      if (!lista.length) return '<div class="maq livre">' + App.volta('', 0) + '<div class="maq-i"><span class="maq-n">' + esc(nome) + '</span><h3>Livre</h3><a href="#producao">Escolher próxima peça</a></div></div>';
+    // o que está imprimindo, do prazo mais próximo ao mais distante
+    const imprimindo = its.filter(({ it }) => it.etapa === 'imprimindo').sort(porPrazo);
+    const blocoImp = (lista) => {
       return lista.map(({ o, it }) => {
         const hex = (Store.filamentos.get(it.filamentoId) || {}).hex || it.cor, feito = it.feito || 0;
         const ids = 'data-oid="' + o.id + '" data-iid="' + it.id + '"';
         const resta = K.num(it.min) * Math.max(0, it.qtd - feito);
-        return '<div class="maq">' + App.volta(hex, K.clamp(feito / it.qtd, 0, 1)) + '<div class="maq-i"><span class="maq-n">' + esc(nome) + '</span><h3>' + esc(it.peca) + '</h3>' +
-          '<button class="lk" data-a="abrir" data-oid="' + o.id + '">' + esc(o.clienteNome) + '</button></div>' +
+        return '<div class="maq">' + App.volta(hex, K.clamp(feito / it.qtd, 0, 1)) + '<div class="maq-i"><h3>' + esc(it.peca) + '</h3>' +
+          '<button class="lk" data-a="abrir" data-oid="' + o.id + '">' + esc(o.clienteNome) + '</button> ' + dueTag(o.prazo) + '</div>' +
           '<div class="maq-c"><div class="maq-q"><b>' + feito + '</b> de ' + it.qtd + (resta ? '<small>Faltam ' + K.fmtMin(resta) + '</small>' : '<small>Impressão completa</small>') + '</div>' +
           '<div class="steps"><button class="btn" data-a="bump" data-d="-1" ' + ids + ' aria-label="Menos uma">−1</button><button class="btn" data-a="bump" data-d="1" ' + ids + ' aria-label="Mais uma">+1</button><button class="btn" data-a="bump" data-d="5" ' + ids + '>+5</button></div></div></div>';
       }).join('');
     };
-    let impHtml = '';
-    if (!imps.length) impHtml = empty('Nenhuma impressora cadastrada', 'Cadastre as suas para saber o que cada uma está imprimindo.', '<a class="btn" href="#ajustes">Cadastrar impressoras</a>');
-    else {
-      impHtml = imps.map((p) => blocoImp(p.nome, imprimindo.filter(({ it }) => it.impressoraId === p.id))).join('');
-      const sem = imprimindo.filter(({ it }) => !imps.find((p) => p.id === it.impressoraId));
-      if (sem.length) impHtml += blocoImp('Sem impressora definida', sem);
-    }
-
+    const LIM = 4;
+    const impHtml = imprimindo.length
+      ? blocoImp(imprimindo.slice(0, LIM)) + (imprimindo.length > LIM ? '<a class="maqs-m" href="#producao">Ver tudo que está imprimindo (' + imprimindo.length + ')</a>' : '')
+      : '<div class="maq livre">' + App.volta('', 0) + '<div class="maq-i"><h3>Nada imprimindo agora</h3><a href="#producao">Escolher a próxima peça</a></div></div>';
     // filamento baixo
     const baixos = App.fils().filter((f) => K.num(f.restante) <= K.num(f.minimo));
     const filHtml = baixos.length
@@ -111,17 +105,13 @@
     const pct = Math.round((c.feito / c.alvo) * 100);
     const f = Store.filamentos.get(it.filamentoId);
     const cor = f ? f.hex : it.cor;
-    const imps = App.cfg().impressoras;
-    const p = imps.find((x) => x.id === it.impressoraId);
     const ids = 'data-oid="' + o.id + '" data-iid="' + it.id + '"';
     const falta = it.etapa === 'fila' || it.etapa === 'imprimindo' ? K.num(it.min) * Math.max(0, it.qtd - (it.feito || 0)) : 0;
-    const selImp = imps.length && (it.etapa === 'fila' || it.etapa === 'imprimindo')
-      ? '<label class="inl">Impressora <select data-c="impressora" ' + ids + ' aria-label="Impressora"><option value="">Escolher</option>' + imps.map((x) => '<option value="' + x.id + '"' + (x.id === it.impressoraId ? ' selected' : '') + '>' + esc(x.nome) + '</option>').join('') + '</select></label>' : '';
     let extra = '';
-    if (it.etapa === 'fila') extra = '<div class="acts"><button class="btn pri sm" data-a="etapa" data-e="imprimindo" ' + ids + '>Começar a imprimir</button></div>' + selImp;
+    if (it.etapa === 'fila') extra = '<div class="acts"><button class="btn pri sm" data-a="etapa" data-e="imprimindo" ' + ids + '>Começar a imprimir</button></div>';
     else if (it.etapa === 'imprimindo') {
       if ((it.feito || 0) >= it.qtd) extra = '<div class="ask"><p>Impressão concluída. Para onde vai?</p><div class="acts" style="margin-top:0"><button class="btn pri sm" data-a="etapa" data-e="pintura" ' + ids + '>Enviar para pintura</button><button class="btn sm" data-a="etapa" data-e="embalagem" ' + ids + '>Acabamento e embalagem</button></div></div>';
-      else extra = '<div class="acts"><button class="btn sm" data-a="etapa" data-e="tudo" ' + ids + '>Terminei de imprimir</button></div>' + selImp;
+      else extra = '<div class="acts"><button class="btn sm" data-a="etapa" data-e="tudo" ' + ids + '>Terminei de imprimir</button></div>';
     } else if (it.etapa === 'pintura') {
       extra = '<label class="inl">Peças a pintar <input type="number" min="1" max="' + it.qtd + '" value="' + K.alvoPintura(it) + '" data-c="pintar" ' + ids + ' style="width:72px"> de ' + it.qtd + '</label><div class="acts"><button class="btn pri sm" data-a="etapa" data-e="embalagem" ' + ids + '>Pintura concluída</button></div>';
     } else if (it.etapa === 'embalagem') {
@@ -130,7 +120,7 @@
     return '<article class="card" draggable="true" ' + ids + '>' +
       '<div class="who"><button data-a="abrir" data-oid="' + o.id + '" title="Abrir pedido"><span class="mono">' + K.codigo(o.codigo) + '</span> ' + esc(o.clienteNome) + '</button>' + dueTag(o.prazo) + '</div>' +
       '<h3>' + esc(it.peca) + '</h3>' +
-      '<div class="meta"><span>' + it.qtd + ' un</span>' + (f || it.cor ? '<span class="sw">' + dot(cor) + (f ? esc(App.filNome(f)) : '') + '</span>' : '') + (p ? '<span>' + esc(p.nome) + '</span>' : '') + (falta ? '<span>≈ ' + K.fmtMin(falta) + '</span>' : '') + '</div>' +
+      '<div class="meta"><span>' + it.qtd + ' un</span>' + (f || it.cor ? '<span class="sw">' + dot(cor) + (f ? esc(App.filNome(f)) : '') + '</span>' : '') + (falta ? '<span>≈ ' + K.fmtMin(falta) + '</span>' : '') + '</div>' +
       barra(c.feito / c.alvo, cor) +
       '<div class="cnt"><div class="num">' + c.feito + '<small> / ' + c.alvo + ' ' + c.rotulo + ', ' + pct + '%</small></div>' +
       '<div class="steps"><button class="btn" data-a="bump" data-d="-1" ' + ids + ' aria-label="Menos uma">−1</button><button class="btn" data-a="bump" data-d="1" ' + ids + ' aria-label="Mais uma">+1</button><button class="btn" data-a="bump" data-d="5" ' + ids + '>+5</button><button class="btn" data-a="bump" data-d="10" ' + ids + '>+10</button></div></div>' +
@@ -155,8 +145,6 @@
     const pct = Math.round((c.feito / c.alvo) * 100);
     const f = Store.filamentos.get(it.filamentoId);
     const cor = f ? f.hex : it.cor;
-    const imps = App.cfg().impressoras;
-    const p = imps.find((x) => x.id === it.impressoraId);
     const ids = 'data-oid="' + o.id + '" data-iid="' + it.id + '"';
     const falta = it.etapa === 'fila' || it.etapa === 'imprimindo' ? K.num(it.min) * Math.max(0, it.qtd - (it.feito || 0)) : 0;
     let acao = '';
@@ -170,15 +158,14 @@
     const aberto = !!S.abertos[it.id];
     let extra = '';
     if (aberto) {
-      const selImp = imps.length ? '<label class="inl">Impressora <select data-c="impressora" ' + ids + '><option value="">A definir</option>' + imps.map((x) => '<option value="' + x.id + '"' + (x.id === it.impressoraId ? ' selected' : '') + '>' + esc(x.nome) + '</option>').join('') + '</select></label>' : '';
       const pint = it.etapa === 'pintura' ? '<label class="inl">Peças a pintar <input type="number" min="1" max="' + it.qtd + '" value="' + K.alvoPintura(it) + '" data-c="pintar" ' + ids + ' style="width:70px"> de ' + it.qtd + '</label>' : '';
       const etp = '<label class="inl">Etapa <select data-c="etapaItem" ' + ids + '>' + ETAPAS_FILTRO.concat([{ id: 'pronto', nome: 'Pronto' }]).map((e) => '<option value="' + e.id + '"' + (e.id === it.etapa ? ' selected' : '') + '>' + esc(e.nome) + '</option>').join('') + '</select></label>';
-      extra = '<div class="ir-x">' + selImp + pint + etp + '<button class="btn sm" data-a="abrir" data-oid="' + o.id + '">Abrir pedido</button>' + (it.obs ? '<span class="mu" style="flex-basis:100%">' + esc(it.obs) + '</span>' : '') + '</div>';
+      extra = '<div class="ir-x">' + pint + etp + '<button class="btn sm" data-a="abrir" data-oid="' + o.id + '">Abrir pedido</button>' + (it.obs ? '<span class="mu" style="flex-basis:100%">' + esc(it.obs) + '</span>' : '') + '</div>';
     }
     return '<div class="ir' + (aberto ? ' open' : '') + '">' +
       '<div class="ir-main"><button class="ir-t" data-a="abrir" data-oid="' + o.id + '" title="Abrir pedido"><span class="mono">' + K.codigo(o.codigo) + '</span> <b>' + esc(o.clienteNome) + '</b></button>' +
       '<div class="ir-p">' + esc(it.peca) + '</div>' +
-      '<div class="meta"><span>' + it.qtd + ' un</span>' + (f ? '<span class="sw">' + dot(cor) + esc(App.filNome(f)) + '</span>' : '') + (p ? '<span>' + esc(p.nome) + '</span>' : '') + (falta ? '<span>≈ ' + K.fmtMin(falta) + '</span>' : '') + '</div></div>' +
+      '<div class="meta"><span>' + it.qtd + ' un</span>' + (f ? '<span class="sw">' + dot(cor) + esc(App.filNome(f)) + '</span>' : '') + (falta ? '<span>≈ ' + K.fmtMin(falta) + '</span>' : '') + '</div></div>' +
       '<div class="ir-s"><span class="pill e-' + it.etapa + '">' + esc(it.etapa === 'embalagem' ? 'Embalagem' : K.etapaNome(it.etapa)) + '</span></div>' +
       '<div class="ir-g mini"><span class="bar"><i style="width:' + pct + '%;background:' + esc(cor) + '"></i></span><span style="width:auto;white-space:nowrap">' + c.feito + '/' + c.alvo + '</span></div>' +
       '<div class="ir-d">' + dueDia(o.prazo) + '</div>' +
@@ -394,13 +381,16 @@
     const c = App.cfg();
     const tema = S.tema || 'auto';
     const temExemplo = App.orders().concat(App.clientes(), App.fils(), Store.caixa.list()).some((x) => x.exemplo);
-    const imps = c.impressoras.map((p) => '<div class="li" style="cursor:default"><input value="' + esc(p.nome) + '" data-c="impNome" data-id="' + p.id + '" aria-label="Nome da impressora" style="flex:1"><button class="btn sm dng" data-a="impDel" data-id="' + p.id + '">Remover</button></div>').join('');
+    const modo = (v, n, d, des) => '<button class="modo" data-a="modoSimples" data-v="' + v + '" aria-pressed="' + (!!S.simples === (v === '1')) + '">' + des + '<span><b>' + n + '</b><small>' + d + '</small></span></button>';
     return head('Ajustes') +
+      '<section class="panel modos"><h2>Versão do sistema</h2><div class="modo-g">' +
+      modo('0', 'Completa', 'Painel, produção, clientes, estoque e tudo mais', '<svg viewBox="0 0 64 44" aria-hidden="true"><rect width="64" height="44" rx="3" fill="#eef0f0"/><rect width="15" height="44" rx="3" fill="#cdd6d8"/><rect x="19" y="5" width="19" height="13" rx="1.5" fill="#fff"/><rect x="41" y="5" width="19" height="13" rx="1.5" fill="#fff"/><rect x="19" y="22" width="41" height="4" fill="#2d748b"/><rect x="19" y="29" width="41" height="4" fill="#b9c5c8"/><rect x="19" y="36" width="41" height="4" fill="#b9c5c8"/></svg>') +
+      modo('1', 'Post-its', 'Só o quadro, o caixa e a calculadora', '<svg viewBox="0 0 64 44" aria-hidden="true"><rect width="64" height="44" rx="3" fill="#eef0f0"/><path d="M5 6h15v14H5z" fill="#ffe08a"/><path d="M5 24h15v14H5z" fill="#f5a9bc"/><path d="M25 6h15v14H25z" fill="#9ccfec"/><path d="M45 6h15v14H45z" fill="#b3da89"/><path d="M25 24h15v14H25z" fill="#ffe08a"/></svg>') +
+      '</div><p class="mu" style="margin:12px 0 0">Os pedidos e o caixa são os mesmos nas duas. A escolha vale só para este aparelho.</p></section>' +
       '<div class="grid2">' +
       '<section class="panel"><h2>Loja</h2><label class="f" style="display:block"><label>Nome que aparece no topo<input id="cfg-loja" value="' + esc(c.loja) + '" data-c="loja"></label></label>' +
       '<h2 style="margin-top:20px">Aparência</h2><div class="chips">' + [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, n]) => '<button class="chip" aria-pressed="' + (tema === k) + '" data-a="tema" data-k="' + k + '">' + n + '</button>').join('') + '</div><div class="cores" role="group" aria-label="Cor do sistema">' + App.CORES.map(([k, n]) => '<button data-a="cor" data-k="' + k + '" data-cor="' + k + '" aria-pressed="' + ((S.cor || 'petroleo') === k) + '"><i></i>' + n + '</button>').join('') + '</div>' +
       (document.fullscreenEnabled && !window.matchMedia('(display-mode:fullscreen)').matches ? '<div class="acts"><button class="btn" data-a="telaCheia">Abrir em tela cheia</button></div>' : '') + '</section>' +
-      '<section class="panel"><h2>Impressoras</h2><div class="list">' + imps + '</div><div class="acts"><input id="novaImp" placeholder="Ex.: Bambu A1" aria-label="Nova impressora"><button class="btn pri" data-a="impAdd">Adicionar</button></div></section>' +
       '<section class="panel"><h2>Mensagens para o cliente</h2><p class="mu" style="margin-top:0">Use {cliente}, {pedido}, {itens}, {prazo} e {rastreio}.</p><div class="f">' +
       [['novo', 'Pedido recebido'], ['pronto', 'Pedido pronto'], ['enviado', 'Pedido enviado']].map(([k, n]) => '<label class="w">' + n + '<textarea rows="3" data-c="msg" data-k="' + k + '">' + esc(c.msgs[k]) + '</textarea></label>').join('') + '</div></section>' +
       '<section class="panel"><h2>Sócio e acesso</h2><p style="margin-top:0">Cada pessoa entra com o próprio e-mail e senha. Para liberar alguém novo, crie o usuário no Firebase e inclua o e-mail nas regras do banco.</p>' +
@@ -411,7 +401,7 @@
   };
 
   V.mais = () =>
-    head('Mais') + '<nav class="menu">' + [['calculadora', 'Calculadora', 'Custo, preço de venda e lucro da peça'], ['caixa', 'Caixa', 'Entradas, saídas e saldo'], ['clientes', 'Clientes', 'Cadastro, WhatsApp e histórico'], ['estoque', 'Estoque', 'Filamentos e avisos de falta'], ['ajustes', 'Ajustes', 'Aparência, impressoras, mensagens e backup']].map(([k, n, d]) =>
+    head('Mais') + '<nav class="menu">' + [['calculadora', 'Calculadora', 'Custo, preço de venda e lucro da peça'], ['caixa', 'Caixa', 'Entradas, saídas e saldo'], ['clientes', 'Clientes', 'Cadastro, WhatsApp e histórico'], ['estoque', 'Estoque', 'Filamentos e avisos de falta'], ['ajustes', 'Ajustes', 'Aparência, versão, mensagens e backup']].map(([k, n, d]) =>
       '<a href="#' + k + '">' + App.ICON[k] + '<span><b>' + n + '</b><small>' + d + '</small></span></a>').join('') + '</nav>' +
       (Store.user ? '<div class="acts" style="margin-top:20px"><button class="btn" data-a="sair">Sair (' + esc(Store.user.email || '') + ')</button></div>' : '');
 })(window.App);

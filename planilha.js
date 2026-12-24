@@ -36,7 +36,7 @@
   }
 
   function calcular() {
-    const cfg = App.cfg(), imps = cfg.impressoras;
+    const cfg = App.cfg();
     const orders = App.orders().sort((a, b) => (a.codigo || 0) - (b.codigo || 0));
     const caixa = Store.caixa.list().sort((a, b) => ((a.data || '') < (b.data || '') ? -1 : (a.data || '') > (b.data || '') ? 1 : (a.criadoEm || 0) - (b.criadoEm || 0)));
     const hoje = serial(new Date());
@@ -62,16 +62,16 @@
 
     const pecas = {};
     orders.forEach((o) => K.itens(o).forEach((x) => {
-      const L = 5 + D.Itens.length, f = Store.filamentos.get(x.filamentoId), p = imps.find((q) => q.id === x.impressoraId);
+      const L = 5 + D.Itens.length, f = Store.filamentos.get(x.filamentoId);
       const q = K.num(x.qtd), min = K.num(x.min), g = K.num(x.gramas), nome = String(x.peca || 'Peça').trim(), fe = x.feito || 0;
-      D.Itens.push([o.codigo, o.clienteNome, nome, q, K.etapaNome(x.etapa), fe, Math.round(K.itemPct(x) * 100) / 100, f ? App.filNome(f) : '', p ? p.nome : '', min, g, { f: 'D' + L + '*J' + L + '/60', v: q * min / 60 }, { f: 'D' + L + '*K' + L, v: q * g }, x.obs || '']);
+      D.Itens.push([o.codigo, o.clienteNome, nome, q, K.etapaNome(x.etapa), fe, Math.round(K.itemPct(x) * 100) / 100, f ? App.filNome(f) : '', min, g, { f: 'D' + L + '*I' + L + '/60', v: q * min / 60 }, { f: 'D' + L + '*J' + L, v: q * g }, x.obs || '']);
       const k = nome.toLowerCase(), a = pecas[k] || (pecas[k] = { nome, n: 0, q: 0, fe: 0, h: 0, g: 0 });
       a.n++; a.q += q; a.fe += fe; a.h += q * min / 60; a.g += q * g;
     }));
     const totQ = Object.values(pecas).reduce((s, a) => s + a.q, 0);
     Object.values(pecas).sort((a, b) => b.q - a.q).forEach((a, i) => {
       const L = 5 + i, S = (c) => 'SUMIFS(Itens!$' + c + '$5:$' + c + '$20000,Itens!$C$5:$C$20000,A' + L + ')';
-      D['Peças'].push([a.nome, { f: 'COUNTIFS(Itens!$C$5:$C$20000,A' + L + ')', v: a.n }, { f: S('D'), v: a.q }, { f: S('F'), v: a.fe }, { f: S('L'), v: a.h }, { f: S('M') + '/1000', v: a.g / 1000 }, { f: 'IFERROR(C' + L + '/SUM(Itens!$D$5:$D$20000),0)', v: totQ ? a.q / totQ : 0 }]);
+      D['Peças'].push([a.nome, { f: 'COUNTIFS(Itens!$C$5:$C$20000,A' + L + ')', v: a.n }, { f: S('D'), v: a.q }, { f: S('F'), v: a.fe }, { f: S('K'), v: a.h }, { f: S('L') + '/1000', v: a.g / 1000 }, { f: 'IFERROR(C' + L + '/SUM(Itens!$D$5:$D$20000),0)', v: totQ ? a.q / totQ : 0 }]);
     });
 
     const clis = {};
@@ -145,7 +145,7 @@
 
   App.gerarPlanilha = async () => {
     if (!window.JSZip) await carregar('jszip.min.js');
-    if (!window.K3D_MODELO) await carregar('planilha-modelo.js?v=5');
+    if (!window.K3D_MODELO) await carregar('planilha-modelo.js?v=10');
     const { D, M, R, anos } = calcular();
     const zip = await window.JSZip.loadAsync(window.K3D_MODELO, { base64: true });
     const ps = new DOMParser(), sr = new XMLSerializer();

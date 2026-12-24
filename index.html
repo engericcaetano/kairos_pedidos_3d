@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kairos 3D Pedidos</title>
-<link rel="manifest" href="manifest.webmanifest?v=6">
+<link rel="manifest" href="manifest.webmanifest?v=10">
 <meta name="theme-color" content="#eef0f0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Kairos 3D">
 <link rel="icon" href="kairos-192.png">
 <link rel="apple-touch-icon" href="kairos-192.png">
-<link rel="stylesheet" href="fonte.css?v=6">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="fonte.css?v=10">
+<link rel="stylesheet" href="style.css?v=10">
 <script>try{var t=localStorage.getItem("k3d.tema")||"auto",r=document.documentElement;r.dataset.theme=t=="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;r.dataset.cor=localStorage.getItem("k3d.cor")||"petroleo"}catch(e){}</script>
 </head>
 <body>
@@ -26,6 +26,7 @@
   <div class="main">
     <header class="top">
       <div class="brand brand-m" id="brandm"></div>
+      <nav class="navs" id="navs" aria-label="Seções"></nav>
       <div class="quick">
         <input type="text" id="quick" placeholder="Pedido rápido: Maria 50 chaveiros" autocomplete="off" aria-label="Pedido rápido">
       </div>
@@ -38,21 +39,23 @@
   <nav class="tabbar" id="tabbar" aria-label="Seções"></nav>
 </div>
 <dialog id="dlg"></dialog>
+<div class="desf" id="desf" role="status" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="logic.js?v=6"></script>
-<script src="auth.js?v=6"></script>
-<script src="store.js?v=6"></script>
-<script src="app.js?v=6"></script>
-<script src="views.js?v=6"></script>
-<script src="actions.js?v=6"></script>
-<script src="calculadora.js?v=6"></script>
-<script src="planilha.js?v=6"></script>
-<script src="main.js?v=6"></script>
+<script src="logic.js?v=10"></script>
+<script src="auth.js?v=10"></script>
+<script src="store.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="views.js?v=10"></script>
+<script src="actions.js?v=10"></script>
+<script src="calculadora.js?v=10"></script>
+<script src="quadro.js?v=10"></script>
+<script src="planilha.js?v=10"></script>
+<script src="main.js?v=10"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 </body>
 </html>

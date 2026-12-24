@@ -13,12 +13,10 @@
     const cli = Store.clientes.get(o.clienteId) || {};
     const msgs = App.cfg().msgs;
     const wa = (k, t) => { const l = K.waLink(cli.fone, K.msg(msgs[k], o)); return l ? '<a class="btn sm" target="_blank" rel="noopener" href="' + l + '">' + t + '</a>' : ''; };
-    const imps = App.cfg().impressoras;
     const itens = K.itens(o).map((it) => {
       const f = Store.filamentos.get(it.filamentoId);
-      const p = imps.find((x) => x.id === it.impressoraId);
       const c = K.contador(it);
-      return '<div class="irow"><div class="meta" style="color:var(--tx);font-size:14px"><b>' + esc(it.peca) + '</b><span>' + it.qtd + ' un</span>' + App.dot(f ? f.hex : it.cor) + (f ? '<span>' + esc(App.filNome(f)) + '</span>' : '') + (p ? '<span>' + esc(p.nome) + '</span>' : '') + '</div>' +
+      return '<div class="irow"><div class="meta" style="color:var(--tx);font-size:14px"><b>' + esc(it.peca) + '</b><span>' + it.qtd + ' un</span>' + App.dot(f ? f.hex : it.cor) + (f ? '<span>' + esc(App.filNome(f)) + '</span>' : '') + '</div>' +
         (it.obs ? '<div class="meta" style="margin-top:4px">' + esc(it.obs) + '</div>' : '') +
         '<div class="mini" style="margin-top:8px"><span class="bar"><i style="width:' + Math.round(K.itemPct(it) * 100) + '%"></i></span><span style="width:auto;white-space:nowrap">' + c.feito + '/' + c.alvo + ' ' + c.rotulo + '</span>' +
         '<select data-c="etapaItem" data-oid="' + o.id + '" data-iid="' + it.id + '" aria-label="Etapa" ' + (o.enviadoEm ? 'disabled' : '') + '>' + K.ETAPAS.map((e) => opt(e.id, e.nome, e.id === it.etapa)).join('') + '</select></div></div>';
@@ -73,14 +71,12 @@
 
   // ---------- Pedido: formulário ----------
   function itemRow(it) {
-    const imps = App.cfg().impressoras;
     const fils = App.fils();
     return '<div class="irow" data-id="' + esc(it.id || '') + '"><button class="btn sm ghost x" type="button" data-a="rmItem">Remover</button><div class="f">' +
       '<label class="w2">Peça<input data-f="peca" value="' + esc(it.peca === 'Peça' && !it.id ? '' : it.peca) + '" placeholder="Ex.: Chaveiro com logo"></label>' +
       '<label>Quantidade<input data-f="qtd" type="number" min="1" inputmode="numeric" value="' + (it.qtd || 1) + '"></label>' +
       '<label>Cor<input data-f="cor" type="color" value="' + esc(it.cor || '#8a94a6') + '"></label>' +
       '<label>Filamento<select data-f="filamentoId"><option value="">Sem estoque</option>' + fils.map((f) => opt(f.id, App.filNome(f), f.id === it.filamentoId)).join('') + '</select></label>' +
-      '<label>Impressora<select data-f="impressoraId"><option value="">A definir</option>' + imps.map((p) => opt(p.id, p.nome, p.id === it.impressoraId)).join('') + '</select></label>' +
       '<label>Min. por peça<input data-f="min" type="number" min="0" inputmode="numeric" value="' + (it.min || '') + '"></label>' +
       '<label>Gramas por peça<input data-f="gramas" type="number" min="0" step="0.1" inputmode="decimal" value="' + (it.gramas || '') + '"></label>' +
       '<label class="w">Detalhes da peça (nome gravado, laço, cor)<input data-f="obs" value="' + esc(it.obs || '') + '"></label>' +
@@ -135,7 +131,7 @@
         id: r.dataset.id,
         f: {
           peca: (g('peca') || '').trim() || 'Peça', qtd: Math.max(1, Math.round(K.num(g('qtd'), 1))), cor: g('cor'),
-          filamentoId: g('filamentoId'), impressoraId: g('impressoraId'), min: K.num(g('min')), gramas: K.num(g('gramas')), obs: (g('obs') || '').trim()
+          filamentoId: g('filamentoId'), min: K.num(g('min')), gramas: K.num(g('gramas')), obs: (g('obs') || '').trim()
         }
       };
     });
@@ -194,7 +190,6 @@
   C.prodOrdem = (el) => { S.prodOrdem = el.value; salvaModo(); el.blur(); App.render(); };
   A.stage = (el) => { S.stage = el.dataset.e; App.render(); };
   A.filtro = (el) => { S.pedFiltro = el.dataset.k; App.render(); };
-  C.impressora = (el) => { App.mutItem(el.dataset.oid, el.dataset.iid, (it) => Object.assign({}, it, { impressoraId: el.value })); el.blur(); };
   C.pintar = (el) => {
     App.mutItem(el.dataset.oid, el.dataset.iid, (it) => {
       const n = Object.assign({}, it, { pintar: K.clamp(Math.round(K.num(el.value, it.qtd)), 1, it.qtd) });
@@ -368,15 +363,6 @@
   // ---------- Ajustes ----------
   C.loja = (el) => { App.saveCfg({ loja: el.value.trim() || 'Kairos 3D' }); };
   C.msg = (el) => { const c = App.cfg(); App.saveCfg({ msgs: Object.assign({}, c.msgs, { [el.dataset.k]: el.value }) }); };
-  C.impNome = (el) => { App.saveCfg({ impressoras: App.cfg().impressoras.map((p) => (p.id === el.dataset.id ? Object.assign({}, p, { nome: el.value.trim() || p.nome }) : p)) }); };
-  A.impAdd = () => {
-    const i = $('#novaImp');
-    const nome = i.value.trim();
-    if (!nome) { i.focus(); return; }
-    App.saveCfg({ impressoras: App.cfg().impressoras.concat([{ id: K.uid(), nome }]) });
-    toast('Impressora adicionada');
-  };
-  A.impDel = (el) => App.arm(el, 'Clique de novo para remover', () => App.saveCfg({ impressoras: App.cfg().impressoras.filter((p) => p.id !== el.dataset.id) }));
   A.tema = (el) => {
     const k = el.dataset.k;
     S.tema = k;
@@ -467,8 +453,6 @@
   };
   A.sair = () => { if (window.Auth) window.Auth.sair(); };
   A.exemplos = () => {
-    if (!App.cfg().impressoras.length) App.saveCfg({ impressoras: [{ id: K.uid(), nome: 'Impressora 1' }, { id: K.uid(), nome: 'Impressora 2' }] });
-    const imps = App.cfg().impressoras;
     const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return K.isoDia(d); };
     const fs = [
       { id: K.uid(), material: 'PLA', marca: '', nome: 'Preto', hex: '#1f2328', pesoRolo: 1000, restante: 820, minimo: 150, exemplo: true },
@@ -479,7 +463,7 @@
     const mk = (b, etapa, extra) => { let it = K.novoItem(b); if (etapa !== 'fila' && etapa !== 'imprimindo') it = K.setEtapa(it, etapa); else it.etapa = etapa; return Object.assign(it, extra || {}); };
     const pedidos = [
       { cliente: 'Loja Pixel', fone: '11 98888-7777', prazo: dia(2), valor: 1180, itens: [
-        mk({ peca: 'Chaveiro com logo', qtd: 120, feito: 78, cor: fs[0].hex, filamentoId: fs[0].id, impressoraId: imps[0].id, min: 14, gramas: 6 }, 'imprimindo'),
+        mk({ peca: 'Chaveiro com logo', qtd: 120, feito: 78, cor: fs[0].hex, filamentoId: fs[0].id, min: 14, gramas: 6 }, 'imprimindo'),
         mk({ peca: 'Display de balcão', qtd: 2, cor: fs[2].hex, filamentoId: fs[2].id, min: 240, gramas: 90 }, 'pintura', { pintar: 2, pintadas: 1 })] },
       { cliente: 'Maria', fone: '', prazo: dia(5), valor: 360, itens: [
         mk({ peca: 'Vaso geométrico', qtd: 4, cor: fs[1].hex, filamentoId: fs[1].id, min: 95, gramas: 70 }, 'fila'),

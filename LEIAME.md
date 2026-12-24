@@ -45,3 +45,7 @@ Ajustes > Baixar relatório em Excel. Precisa dos arquivos planilha.js, planilha
 
 ## Calculadora de preço
 Menu > Calculadora (no celular, em Mais). Os custos da loja ficam salvos para os dois usuários; as peças salvas entram no backup.
+
+## Versão post-its
+Ajustes > Versão do sistema: escolha Completa ou Post-its. Vale só para o aparelho; pedidos e caixa são os mesmos.
+A versão post-its tem Quadro, Caixa, Calculadora e Ajustes.
